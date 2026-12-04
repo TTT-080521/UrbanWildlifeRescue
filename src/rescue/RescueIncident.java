@@ -90,6 +90,19 @@ public class RescueIncident {
         return copy;
     }
 
+    void assignID(String incidentID){
+        if (incidentId == null || incidentId.trim().isEmpty()) {
+            throw new IllegalArgumentException("ID is missing.");
+        }
+        this.incidentId = incidentId;
+    }
+
+    void setPriorityScore(int score) {
+        this.priorityScore = score;
+        this.priorityLevel = PriorityLevel.fromScore(score);
+    }
+
+
     private boolean canChangeTo(IncidentStatus newStatus) {
         if(newStatus == null) {
             return false;
