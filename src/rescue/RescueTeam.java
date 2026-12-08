@@ -130,5 +130,58 @@ public class RescueTeam {
         return Collections.unmodifiableSet(missing);
     }
 
+    public void setOnDuty(boolean onDuty) throws InvalidTeamException {
+        if (!onDuty && getActiveIncidentCount() > 0) {
+            throw new InvalidTeamException(
+                    "Cannot take team " + teamId + " off duty: it has "
+                            + getActiveIncidentCount() + " active incident(s).");
+        }
+        this.onDuty = onDuty;
+    }
+
+    void addIncident(RescueIncident incident) throws TeamUnavailableException {
+        if (!isAvailable()) {
+            throw new TeamUnavailableException(
+                    "Team " + teamId + " is not available to take more incidents.");
+        }
+        incidents.add(incident);
+    }
+
+    void removeIncident(RescueIncident incident) {
+        incidents.remove(incident);
+    }
+    public String getTeamId() {
+        return teamId;
+    }
+
+    public List<TeamMember> getMembers() {
+        return Collections.unmodifiableList(new ArrayList<>(members));
+    }
+
+    public Set<AnimalType> getAnimalTypes() {
+        return Collections.unmodifiableSet(new HashSet<>(animalTypes));
+    }
+
+    public Set<RescueSkill> getSkills() {
+        return Collections.unmodifiableSet(new HashSet<>(skills));
+    }
+
+    public Set<Equipment> getEquipment() {
+        return Collections.unmodifiableSet(new HashSet<>(equipment));
+    }
+
+    public Area getBaseArea() {
+        return baseArea;
+    }
+
+    public boolean isOnDuty() {
+        return onDuty;
+    }
+
+    public int getMaxSimultaneousIncidents() {
+        return maxSimultaneousIncidents;
+    }
+
+
 
 }
