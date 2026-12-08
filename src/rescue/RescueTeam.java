@@ -1,0 +1,73 @@
+package rescue;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+public class RescueTeam {
+
+    private final String teamId;
+    private final List<TeamMember> members;
+    private final Set<AnimalType> animalTypes;
+    private final Set<RescueSkill> skills;
+    private final Set<Equipment> equipment;
+    private final Area baseArea;
+    private boolean onDuty;
+    private final int maxSimultaneousIncidents;
+    private final List<RescueIncident> incidents;
+
+    public RescueTeam(String teamId, List<TeamMember> members, Set<AnimalType> animalTypes,Set<RescueSkill> skills, Set<Equipment> equipment, Area baseArea,
+                      boolean onDuty, int maxSimultaneousIncidents) throws InvalidTeamException {
+        if (teamId == null) {
+            throw new InvalidTeamException("Team ID is missing.");
+        }
+        String id = teamId.trim().toUpperCase();
+        if (id.length() != 3 || id.charAt(0) != 'T' || id.charAt(1) < '0' || id.charAt(1) > '9' || id.charAt(2) < '0' || id.charAt(2) > '9') {
+            throw new InvalidTeamException(
+                    "Team ID must be T01-T99 (got \"" + teamId + "\").");
+        }
+        int idNumber = Integer.parseInt(id.substring(1));
+        if (idNumber < 1 || idNumber > 99) {
+            throw new InvalidTeamException(
+                    "Team ID must be T01-T99 (got \"" + teamId + "\").");
+        }
+
+        if (members == null || members.isEmpty()) {
+            throw new InvalidTeamException("A team must have at least one member.");
+        }
+
+        if (animalTypes == null || animalTypes.isEmpty()) {
+            throw new InvalidTeamException("A team must handle at least one animal type.");
+        }
+
+        if (baseArea == null) {
+            throw new InvalidTeamException("Base area is missing.");
+        }
+
+        if (maxSimultaneousIncidents < 1 || maxSimultaneousIncidents > 5) {
+            throw new InvalidTeamException(
+                    "Max simultaneous incidents must be 1-5 (got "
+                            + maxSimultaneousIncidents + ").");
+        }
+
+        this.teamId = id;
+        this.members = new ArrayList<>(members);
+        this.animalTypes = EnumSet.noneOf(AnimalType.class);
+        this.animalTypes.addAll(animalTypes);
+        this.skills = EnumSet.noneOf(RescueSkill.class);
+        if (skills != null) {
+            this.skills.addAll(skills);
+        }
+        this.equipment = EnumSet.noneOf(Equipment.class);
+        if (equipment != null) {
+            this.equipment.addAll(equipment);
+        }
+        this.baseArea = baseArea;
+        this.onDuty = onDuty;
+        this.maxSimultaneousIncidents = maxSimultaneousIncidents;
+        this.incidents = new ArrayList<>();
+    }
+}
