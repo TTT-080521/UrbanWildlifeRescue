@@ -3,21 +3,23 @@ package rescue;
 public class TeamMember {
     private final String name;
 
-    public TeamMember(String name, String name1) throws InvalidTeamException {
-        if (name1 == null) {
-            throw new InvalidTeamException("Team member name cannot be null");
+    public TeamMember(String name) throws InvalidTeamException {
+        if (name == null) {
+            throw new InvalidTeamException("Team member name is missing.");
         }
-        String trimmed = name1.trim();
+        String trimmed = name.trim();
         if (trimmed.isEmpty()) {
-            throw new InvalidTeamException("Team member name cannot be blank");
+            throw new InvalidTeamException("Team member name is blank.");
         }
         if (trimmed.contains(",")) {
-            throw new InvalidTeamException("Team member name cannot contain comma");
+            throw new InvalidTeamException(
+                    "Team member name must not contain a comma (it would break the CSV row).");
         }
-        if (trimmed.contains(";")){
-            throw new InvalidTeamException("Team member name cannot contain semicolon");
+        if (trimmed.contains(";")) {
+            throw new InvalidTeamException(
+                    "Team member name must not contain a semicolon (members are separated by ';').");
         }
-        this.name = name1;
+        this.name = trimmed;
     }
 
     public String getName() {
