@@ -99,7 +99,7 @@ public class RescueIncident {
         this.incidentId = incidentId;
     }
 
-    void setPriorityScore(int score) {
+    void setPriority(int score) {
         this.priorityScore = score;
         this.priorityLevel = PriorityLevel.fromScore(score);
     }
