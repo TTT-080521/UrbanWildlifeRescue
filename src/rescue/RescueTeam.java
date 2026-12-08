@@ -70,4 +70,65 @@ public class RescueTeam {
         this.maxSimultaneousIncidents = maxSimultaneousIncidents;
         this.incidents = new ArrayList<>();
     }
+
+    public TeamStatus getStatus() {
+        if (!onDuty) {
+            return TeamStatus.UNAVAILABLE;
+        }
+        if (getActiveIncidentCount() >= maxSimultaneousIncidents) {
+            return TeamStatus.ASSIGNED;
+        }
+        return TeamStatus.AVAILABLE;
+    }
+
+    public int getActiveIncidentCount() {
+        int count = 0;
+        for (RescueIncident incident : incidents) {
+            if (incident.isActive()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    public List<RescueIncident> getActiveIncidents() {
+        List<RescueIncident> active = new ArrayList<>();
+        for (RescueIncident incident : incidents) {
+            if (incident.isActive()) {
+                active.add(incident);
+            }
+        }
+        return Collections.unmodifiableList(active);
+    }
+
+    public boolean isAvailable() {
+        return getStatus() == TeamStatus.AVAILABLE;
+    }
+
+    public boolean canHandle(AnimalType type) {
+        if (type == null) {
+            return false;
+        }
+        return animalTypes.contains(type);
+    }
+
+    public Set<RescueSkill> getMissingSkills(Set<RescueSkill> required) {
+        Set<RescueSkill> missing = EnumSet.noneOf(RescueSkill.class);
+        if (required != null) {
+            missing.addAll(required);
+        }
+        missing.removeAll(skills);
+        return Collections.unmodifiableSet(missing);
+    }
+
+    public Set<Equipment> getMissingEquipment(Set<Equipment> required) {
+        Set<Equipment> missing = EnumSet.noneOf(Equipment.class);
+        if (required != null) {
+            missing.addAll(required);
+        }
+        missing.removeAll(equipment);
+        return Collections.unmodifiableSet(missing);
+    }
+
+
 }
