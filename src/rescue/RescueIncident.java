@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.Collections;
+import java.util.HashSet;
 
 public class RescueIncident {
 
@@ -190,4 +192,70 @@ public class RescueIncident {
         this.status = IncidentStatus.COMPLETED;
         this.outcome = trimmed;
     }
+
+    public Set<RescueSkill> getRequiredSkills(){
+        Set<RescueSkill> required = new HashSet<>(location.getType().getRequiredSkills());
+        if (condition == AnimalCondition.INJURED){
+            required.add(RescueSkill.ANIMAL_FIRST_AID);
+        }
+        return Collections.unmodifiableSet(required);
+    }
+
+    public boolean isActive(){
+        return status == IncidentStatus.ASSIGNED || status == IncidentStatus.IN_PROGRESS;
+    }
+
+    public String getIncidentId() {
+        return incidentId;
+    }
+
+    public LocalDateTime getReportedAt() {
+        return reportedAt;
+    }
+
+    public Animal getAnimal() {
+        return animal;
+    }
+
+    public AnimalCondition getCondition() {
+        return condition;
+    }
+
+    public int getAnimalCount() {
+        return animalCount;
+    }
+
+    public boolean isImmediateDanger() {
+        return immediateDanger;
+    }
+
+    public Location getLocation() {
+        return location;
+    }
+
+    public Set<Equipment> getRequiredEquipment() {
+        return Collections.unmodifiableSet(new HashSet<>(requiredEquipment));
+    }
+
+    public ContactDetails getReporter() {
+        return reporter;
+    }
+
+    public int getPriorityScore() {
+        return priorityScore;
+    }
+
+    public PriorityLevel getPriorityLevel() {
+        return priorityLevel;
+    }
+
+    public IncidentStatus getStatus() {
+        return status;
+    }
+
+    public String getOutcome() {
+        return outcome;
+    }
+
+
 }
