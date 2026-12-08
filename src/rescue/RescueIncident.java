@@ -2,11 +2,11 @@ package rescue;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.Collections;
-import java.util.HashSet;
 
 public class RescueIncident {
 
@@ -23,7 +23,9 @@ public class RescueIncident {
     private int priorityScore;
     private PriorityLevel priorityLevel;
     private IncidentStatus status;
+    private RescueTeam assignedTeam;
     private String outcome;
+
 
     public RescueIncident(LocalDateTime reportedAt, AnimalType animalType, String species,
                           AnimalCondition condition, int animalCount, boolean immediateDanger,
@@ -68,6 +70,7 @@ public class RescueIncident {
         this.priorityScore = 0;
         this.priorityLevel = null;
         this.status = IncidentStatus.PENDING_ASSIGNMENT;
+        this.assignedTeam = null;
         this.outcome = null;
     }
 
@@ -92,11 +95,13 @@ public class RescueIncident {
         return copy;
     }
 
-    void assignID(String incidentID){
+
+    void assignId(String incidentId) {
         if (incidentId == null || incidentId.trim().isEmpty()) {
-            throw new IllegalArgumentException("ID is missing.");
+            throw new IllegalArgumentException(
+                    "assignId requires a non-blank ID (programmer error).");
         }
-        this.incidentId = incidentId;
+        this.incidentId = incidentId.trim();
     }
 
     void setPriority(int score) {
@@ -104,19 +109,28 @@ public class RescueIncident {
         this.priorityLevel = PriorityLevel.fromScore(score);
     }
 
+    void restoreState(IncidentStatus status, RescueTeam team, String outcome) {
+        this.status = status;
+        this.assignedTeam = team;
+        this.outcome = outcome;
+    }
+
 
     private boolean canChangeTo(IncidentStatus newStatus) {
-        if(newStatus == null) {
+        if (newStatus == null) {
             return false;
         }
         switch (this.status) {
             case PENDING_ASSIGNMENT:
-                return newStatus == IncidentStatus.ASSIGNED || newStatus == IncidentStatus.CANCELLED;
+                return newStatus == IncidentStatus.ASSIGNED
+                        || newStatus == IncidentStatus.CANCELLED;
             case ASSIGNED:
-                return newStatus == IncidentStatus.IN_PROGRESS || newStatus == IncidentStatus.PENDING_ASSIGNMENT
+                return newStatus == IncidentStatus.IN_PROGRESS
+                        || newStatus == IncidentStatus.PENDING_ASSIGNMENT
                         || newStatus == IncidentStatus.CANCELLED;
             case IN_PROGRESS:
-                return newStatus == IncidentStatus.COMPLETED || newStatus == IncidentStatus.PENDING_ASSIGNMENT
+                return newStatus == IncidentStatus.COMPLETED
+                        || newStatus == IncidentStatus.PENDING_ASSIGNMENT
                         || newStatus == IncidentStatus.CANCELLED;
             case COMPLETED:
             case CANCELLED:
@@ -125,32 +139,54 @@ public class RescueIncident {
                 return false;
         }
     }
+
     public List<IncidentStatus> getAllowedStatuses(UserRole role, String teamId) {
         List<IncidentStatus> allowed = new ArrayList<>();
         if (role == null) {
             return allowed;
         }
-        if (role == UserRole.COORDINATOR){
-            if(this.status == IncidentStatus.PENDING_ASSIGNMENT) {
+        if (role == UserRole.COORDINATOR) {
+            if (this.status == IncidentStatus.PENDING_ASSIGNMENT) {
                 allowed.add(IncidentStatus.CANCELLED);
-            } else if(this.status == IncidentStatus.IN_PROGRESS || this.status == IncidentStatus.ASSIGNED) {
+            } else if (this.status == IncidentStatus.ASSIGNED
+                    || this.status == IncidentStatus.IN_PROGRESS) {
                 allowed.add(IncidentStatus.PENDING_ASSIGNMENT);
                 allowed.add(IncidentStatus.CANCELLED);
             }
-        } else if(role == UserRole.RESCUE_TEAM) {
-            if(this.status == IncidentStatus.ASSIGNED && teamId != null) {
+        } else if (role == UserRole.RESCUE_TEAM) {
+            if (this.status == IncidentStatus.ASSIGNED
+                    && this.assignedTeam != null
+                    && teamId != null
+                    && teamId.equals(this.assignedTeam.getTeamId())) {
                 allowed.add(IncidentStatus.IN_PROGRESS);
             }
         }
         return allowed;
     }
-    public void startRescue() throws InvalidIncidentException {
-        if(!canChangeTo(IncidentStatus.IN_PROGRESS)) {
-            throw new InvalidIncidentException(
-                    "Cannot start: incident is " + status + " (only Assigned may be started). ");
+
+    public void assignTo(RescueTeam team) throws InvalidStatusChangeException {
+        if (!canChangeTo(IncidentStatus.ASSIGNED)) {
+            throw new InvalidStatusChangeException(
+                    "Cannot assign: incident is " + status
+                            + " (only PENDING_ASSIGNMENT may be assigned).");
+        }
+        if (team == null) {
+            throw new InvalidStatusChangeException(
+                    "Cannot assign: no team supplied.");
+        }
+        this.status = IncidentStatus.ASSIGNED;
+        this.assignedTeam = team;
+    }
+
+    public void startRescue() throws InvalidStatusChangeException {
+        if (!canChangeTo(IncidentStatus.IN_PROGRESS)) {
+            throw new InvalidStatusChangeException(
+                    "Cannot start: incident is " + status
+                            + " (only ASSIGNED may be started).");
         }
         this.status = IncidentStatus.IN_PROGRESS;
     }
+
     public void release() throws InvalidStatusChangeException {
         if (!canChangeTo(IncidentStatus.PENDING_ASSIGNMENT)) {
             throw new InvalidStatusChangeException(
@@ -158,7 +194,9 @@ public class RescueIncident {
                             + " (only ASSIGNED or IN_PROGRESS may be released).");
         }
         this.status = IncidentStatus.PENDING_ASSIGNMENT;
+        this.assignedTeam = null;
     }
+
     public void cancel() throws InvalidStatusChangeException {
         if (!canChangeTo(IncidentStatus.CANCELLED)) {
             throw new InvalidStatusChangeException(
@@ -166,8 +204,9 @@ public class RescueIncident {
                             + " (only PENDING_ASSIGNMENT, ASSIGNED or IN_PROGRESS may be cancelled).");
         }
         this.status = IncidentStatus.CANCELLED;
+        this.assignedTeam = null;
     }
-    
+
     public void complete(String outcome)
             throws InvalidStatusChangeException, InvalidIncidentException {
         if (!canChangeTo(IncidentStatus.COMPLETED)) {
@@ -193,17 +232,19 @@ public class RescueIncident {
         this.outcome = trimmed;
     }
 
-    public Set<RescueSkill> getRequiredSkills(){
+
+    public Set<RescueSkill> getRequiredSkills() {
         Set<RescueSkill> required = new HashSet<>(location.getType().getRequiredSkills());
-        if (condition == AnimalCondition.INJURED){
+        if (condition == AnimalCondition.INJURED) {
             required.add(RescueSkill.ANIMAL_FIRST_AID);
         }
         return Collections.unmodifiableSet(required);
     }
 
-    public boolean isActive(){
+    public boolean isActive() {
         return status == IncidentStatus.ASSIGNED || status == IncidentStatus.IN_PROGRESS;
     }
+
 
     public String getIncidentId() {
         return incidentId;
@@ -253,9 +294,11 @@ public class RescueIncident {
         return status;
     }
 
+    public RescueTeam getAssignedTeam() {
+        return assignedTeam;
+    }
+
     public String getOutcome() {
         return outcome;
     }
-
-
 }
