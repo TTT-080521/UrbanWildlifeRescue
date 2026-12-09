@@ -1,0 +1,3 @@
+incidentId,reportedAt,animalType,species,condition,animalCount,immediateDanger,area,locationType,locationDescription,requiredEquipment,reporterName,reporterPhone,status,assignedTeamId,outcome
+INC-0001,2026-12-09 15:31,REPTILE,python,TRAPPED,1,true,SOUTH,CONFINED_SPACE,Drain,SNAKE_HOOK,Alice,0700000000,ASSIGNED,T02,
+INC-0002,2026-12-09 15:31,BIRD,pigeon,INJURED,2,false,CENTRAL,BUILDING,Rooftop,,Bob,0711111111,PENDING_ASSIGNMENT,,
