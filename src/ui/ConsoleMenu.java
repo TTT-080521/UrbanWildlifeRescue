@@ -1,10 +1,24 @@
 package ui;
 
+import rescue.AnimalCondition;
+import rescue.AnimalType;
+import rescue.Area;
+import rescue.Equipment;
+import rescue.LocationType;
+import java.util.EnumSet;
+import java.util.Set;
 import rescue.AssignmentManager;
+import rescue.DataFileException;
 import rescue.IncidentManager;
+import rescue.IncidentStatus;
+import rescue.RescueIncident;
 import rescue.RescueSystemException;
+import rescue.RescueTeam;
 import rescue.TeamManager;
+import rescue.TeamStatus;
 import rescue.UserRole;
+import java.util.ArrayList;
+import java.util.List;
 
 public class ConsoleMenu {
     private InputReader input;
@@ -161,9 +175,90 @@ public class ConsoleMenu {
         }
     }
 
-    private void reportIncident() throws RescueSystemException { System.out.println("[Stub]"); }
-    private void importReports() throws RescueSystemException { System.out.println("[Stub]"); }
-    private void viewIncident() throws RescueSystemException { System.out.println("[Stub]"); }
+    private void reportIncident() throws RescueSystemException {
+        System.out.println("\n--- REPORT INCIDENT ---");
+
+        String[] animalTypes = new String[AnimalType.values().length];
+        for (int i = 0; i < AnimalType.values().length; i++) animalTypes[i] = AnimalType.values()[i].name();
+        AnimalType type = AnimalType.values()[input.readChoice("Animal type: ", animalTypes)];
+
+        String species = input.readOptionalText("Species (optional): ");
+
+        String[] conditions = new String[AnimalCondition.values().length];
+        for (int i = 0; i < AnimalCondition.values().length; i++) conditions[i] = AnimalCondition.values()[i].name();
+        AnimalCondition condition = AnimalCondition.values()[input.readChoice("Condition: ", conditions)];
+
+        int count = input.readInt("Number of animals (1-200): ", 1, 200);
+
+        boolean danger = input.readYesNo("Immediate danger?");
+
+        String[] areas = new String[Area.values().length];
+        for (int i = 0; i < Area.values().length; i++) areas[i] = Area.values()[i].name();
+        Area area = Area.values()[input.readChoice("Area: ", areas)];
+
+        String[] locTypes = new String[LocationType.values().length];
+        for (int i = 0; i < LocationType.values().length; i++) locTypes[i] = LocationType.values()[i].name();
+        LocationType locType = LocationType.values()[input.readChoice("Location type: ", locTypes)];
+
+        String locDesc = input.readText("Location description: ");
+
+        String[] equipments = new String[Equipment.values().length];
+        for (int i = 0; i < Equipment.values().length; i++) equipments[i] = Equipment.values()[i].name();
+        List<Integer> eqIndices = input.readChoices("Special requirements (equipment): ", equipments);
+        Set<Equipment> equipment = EnumSet.noneOf(Equipment.class);
+        for (int idx : eqIndices) equipment.add(Equipment.values()[idx]);
+
+        String repName = input.readText("Reporter name: ");
+        String repPhone = input.readText("Reporter phone (10 digits): ");
+
+        RescueIncident incident = new RescueIncident(
+                java.time.LocalDateTime.now(), type, species, condition, count, danger,
+                locDesc, area, locType, equipment, repName, repPhone
+        );
+
+        String id = incidentManager.reportIncident(incident);
+        System.out.println("\nIncident reported successfully!");
+        System.out.println("ID: " + id + " | Priority: " + incident.getPriorityLevel());
+    }
+    private void importReports() throws RescueSystemException {
+        System.out.println("\n--- IMPORT INCIDENT REPORTS ---");
+        List<String> results = incidentManager.importReports();
+        for (String res : results) {
+            System.out.println(res);
+        }
+    }
+    private void viewIncident() throws RescueSystemException {
+        System.out.println("\n--- VIEW INCIDENT ---");
+        while (true) {
+            String id = input.readText("Enter Incident ID (or 0 to go back): ");
+            if (id.equals("0")) return;
+
+            try {
+                RescueIncident inc = incidentManager.findIncident(id);
+                System.out.println("\n--- Incident Details ---");
+                System.out.println("ID: " + inc.getIncidentId());
+                System.out.println("Reported At: " + inc.getReportedAt());
+                System.out.println("Animal: " + inc.getAnimal().getType() + " (Species: " + inc.getAnimal().getSpecies() + ")");
+                System.out.println("Condition: " + inc.getCondition());
+                System.out.println("Number of Animals: " + inc.getAnimalCount());
+                System.out.println("Immediate Danger: " + (inc.isImmediateDanger() ? "Yes" : "No"));
+                System.out.println("Location: " + inc.getLocation().getDescription() + ", "
+                        + inc.getLocation().getArea() + " (" + inc.getLocation().getType() + ")");
+                System.out.println("Priority: " + inc.getPriorityLevel() + " (Score: " + inc.getPriorityScore() + ")");
+                System.out.println("Status: " + inc.getStatus());
+                System.out.println("Team: " + (inc.getAssignedTeam() != null ? inc.getAssignedTeam().getTeamId() : "None"));
+
+                System.out.println("Handling Advice: " + inc.getAnimal().getHandlingAdvice());
+
+                if (inc.getOutcome() != null) {
+                    System.out.println("Outcome: " + inc.getOutcome());
+                }
+                return;
+            } catch (RescueSystemException e) {
+                showError(e);
+            }
+        }
+    }
     private void registerTeam() throws RescueSystemException { System.out.println("[Stub]"); }
     private void setTeamAvailability() throws RescueSystemException { System.out.println("[Stub]"); }
     private void reviewPendingIncidents() throws RescueSystemException { System.out.println("[Stub]"); }
