@@ -30,7 +30,7 @@ public class RescueSystemApp {
         File incidentsFile = new File("data/incidents.csv");
 
         if (!teamsFile.exists() && incidentsFile.exists()) {
-            System.out.println("ERROR: data/teams.csv is missing but data/incidents.csv exists.");
+            System.out.println("ERROR: data/teams.csv missing but data/incidents.csv exists.");
             return false;
         }
 
