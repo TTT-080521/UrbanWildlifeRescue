@@ -1,5 +1,11 @@
 package ui;
 
+import rescue.AssignmentException;
+import rescue.InvalidTeamException;
+import rescue.RescueSkill;
+import rescue.TeamMember;
+import java.time.Duration;
+import java.util.Map;
 import rescue.AnimalCondition;
 import rescue.AnimalType;
 import rescue.Area;
@@ -259,10 +265,120 @@ public class ConsoleMenu {
             }
         }
     }
-    private void registerTeam() throws RescueSystemException { System.out.println("[Stub]"); }
-    private void setTeamAvailability() throws RescueSystemException { System.out.println("[Stub]"); }
-    private void reviewPendingIncidents() throws RescueSystemException { System.out.println("[Stub]"); }
-    private void assignTeam() throws RescueSystemException { System.out.println("[Stub]"); }
+    private void registerTeam() throws RescueSystemException {
+        System.out.println("\n--- REGISTER RESCUE TEAM ---");
+        String teamId = input.readText("Team ID (e.g. T01): ");
+
+        List<TeamMember> members = new ArrayList<>();
+        while (true) {
+            String name = input.readText("Member name (or 0 to finish): ");
+            if (name.equals("0")) break;
+            members.add(new TeamMember(name));
+        }
+        if (members.isEmpty()) {
+            throw new InvalidTeamException("A team must have at least one member.");
+        }
+
+        String[] typesStr = new String[AnimalType.values().length];
+        for (int i = 0; i < AnimalType.values().length; i++) typesStr[i] = AnimalType.values()[i].name();
+        List<Integer> typeIndices = input.readChoices("Animal types: ", typesStr);
+        Set<AnimalType> animalTypes = EnumSet.noneOf(AnimalType.class);
+        for (int idx : typeIndices) animalTypes.add(AnimalType.values()[idx]);
+
+        String[] skillsStr = new String[RescueSkill.values().length];
+        for (int i = 0; i < RescueSkill.values().length; i++) skillsStr[i] = RescueSkill.values()[i].name();
+        List<Integer> skillIndices = input.readChoices("Skills: ", skillsStr);
+        Set<RescueSkill> skills = EnumSet.noneOf(RescueSkill.class);
+        for (int idx : skillIndices) skills.add(RescueSkill.values()[idx]);
+
+        String[] equipStr = new String[Equipment.values().length];
+        for (int i = 0; i < Equipment.values().length; i++) equipStr[i] = Equipment.values()[i].name();
+        List<Integer> equipIndices = input.readChoices("Equipment: ", equipStr);
+        Set<Equipment> equipment = EnumSet.noneOf(Equipment.class);
+        for (int idx : equipIndices) equipment.add(Equipment.values()[idx]);
+
+        String[] areasStr = new String[Area.values().length];
+        for (int i = 0; i < Area.values().length; i++) areasStr[i] = Area.values()[i].name();
+        Area baseArea = Area.values()[input.readChoice("Base area: ", areasStr)];
+
+        boolean onDuty = input.readYesNo("On duty?");
+        int maxIncidents = input.readInt("Max simultaneous incidents (1-5): ", 1, 5);
+
+        RescueTeam team = new RescueTeam(teamId, members, animalTypes, skills, equipment, baseArea, onDuty, maxIncidents);
+        teamManager.registerTeam(team);
+        System.out.println("Team registered successfully.");
+    }
+    private void setTeamAvailability() throws RescueSystemException {
+        System.out.println("\n--- SET TEAM AVAILABILITY ---");
+        List<RescueTeam> teams = teamManager.getTeams();
+        if (teams.isEmpty()) {
+            System.out.println("No teams registered.");
+            return;
+        }
+
+        for (RescueTeam t : teams) {
+            System.out.println(t.getTeamId() + " - " + t.getStatus());
+        }
+
+        String id = input.readText("Enter Team ID (or 0 to go back): ");
+        if (id.equals("0")) return;
+
+        boolean onDuty = input.readYesNo("Set on duty?");
+        TeamStatus status = teamManager.setAvailability(id, onDuty);
+        System.out.println("Team " + id + " is now " + status);
+    }
+    private void reviewPendingIncidents() throws RescueSystemException {
+        System.out.println("\n--- REVIEW PENDING INCIDENTS ---");
+        Map<RescueIncident, List<RescueTeam>> results = assignmentManager.searchAllPending();
+
+        if (results.isEmpty()) {
+            System.out.println("None pending.");
+            return;
+        }
+
+        for (Map.Entry<RescueIncident, List<RescueTeam>> entry : results.entrySet()) {
+            RescueIncident inc = entry.getKey();
+            List<RescueTeam> suitable = entry.getValue();
+            long mins = Duration.between(inc.getReportedAt(), java.time.LocalDateTime.now()).toMinutes();
+            System.out.println(inc.getIncidentId() + " | " + inc.getPriorityLevel() + " | Waiting: " + mins + " mins | Suitable teams: " + suitable.size());
+        }
+    }
+    private void assignTeam() throws RescueSystemException {
+        System.out.println("\n--- ASSIGN RESCUE TEAM ---");
+        while (true) {
+            String id = input.readText("Enter Incident ID (or 0 to go back): ");
+            if (id.equals("0")) return;
+
+            List<RescueTeam> suggestions = assignmentManager.getSuggestions(id);
+            if (suggestions.isEmpty()) {
+                System.out.println("No suitable teams found for this incident.");
+                return; // Stays Pending Assignment
+            }
+
+            System.out.println("Suggested teams:");
+            for (RescueTeam t : suggestions) {
+                System.out.println("- " + t.getTeamId());
+            }
+
+            while (true) {
+                String teamId = input.readText("Enter chosen Team ID (or 0 to go back): ");
+                if (teamId.equals("0")) return;
+
+                try {
+                    assignmentManager.assignTeam(id, teamId);
+                    System.out.println("Successfully assigned " + teamId + " to " + id);
+                    return; // Success, exit method
+                } catch (AssignmentException e) {
+                    // Alt 6a: explains why and loops back to step 4
+                    showError(e);
+                } catch (RescueSystemException e) {
+                    // Other errors (e.g. invalid ID, file save error) end the method
+                    showError(e);
+                    return;
+                }
+            }
+        }
+    }
     private void updateStatus() throws RescueSystemException { System.out.println("[Stub]"); }
     private void recordOutcome() throws RescueSystemException { System.out.println("[Stub]"); }
     private void generateReport() throws RescueSystemException { System.out.println("[Stub]"); }
