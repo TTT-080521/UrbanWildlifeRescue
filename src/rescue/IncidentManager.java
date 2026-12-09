@@ -2,6 +2,8 @@ package rescue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Collections;
+import java.util.Comparator;
 
 public class IncidentManager {
     private List<RescueIncident> incidents;
@@ -115,5 +117,112 @@ public class IncidentManager {
         RescueIncident incident = reportFile.parseReport(lineNumber, row);
         calculator.assess(incident);
         return addNewIncident(incident);
+    }
+
+    public RescueIncident findIncident(String incidentId) throws InvalidIncidentException {
+        for (RescueIncident inc : incidents) {
+            if (inc.getIncidentId() != null && inc.getIncidentId().equals(incidentId)) {
+                return inc;
+            }
+        }
+        throw new InvalidIncidentException("Incident not found: " + incidentId);
+    }
+
+    public List<RescueIncident> getAllIncidents() {
+        return Collections.unmodifiableList(new ArrayList<>(incidents));
+    }
+
+    public List<RescueIncident> getPendingIncidents() {
+        List<RescueIncident> pending = new ArrayList<>();
+        for (RescueIncident inc : incidents) {
+            if (inc.getStatus() == IncidentStatus.PENDING_ASSIGNMENT) {
+                pending.add(inc);
+            }
+        }
+
+        Collections.sort(pending, new Comparator<RescueIncident>() {
+            @Override
+            public int compare(RescueIncident i1, RescueIncident i2) {
+                int levelCompare = i1.getPriorityLevel().compareTo(i2.getPriorityLevel());
+                if (levelCompare != 0) {
+                    return levelCompare;
+                }
+                int timeCompare = i1.getReportedAt().compareTo(i2.getReportedAt());
+                if (timeCompare != 0) {
+                    return timeCompare;
+                }
+                return i1.getIncidentId().compareTo(i2.getIncidentId());
+            }
+        });
+
+        return Collections.unmodifiableList(pending);
+    }
+
+    synchronized void saveAll() throws DataFileException {
+        fileManager.saveIncidents(incidents);
+    }
+
+    public void updateStatus(String incidentId, IncidentStatus newStatus, UserRole role, String teamId)
+            throws InvalidIncidentException, InvalidStatusChangeException, DataFileException {
+        RescueIncident i = findIncident(incidentId);
+
+        List<IncidentStatus> allowed = i.getAllowedStatuses(role, teamId);
+        if (!allowed.contains(newStatus)) {
+            throw new InvalidStatusChangeException("Action not allowed: " + newStatus);
+        }
+
+        IncidentStatus oldStatus = i.getStatus();
+        RescueTeam oldTeam = i.getAssignedTeam();
+        String oldOutcome = i.getOutcome();
+
+
+        if (newStatus == IncidentStatus.IN_PROGRESS) {
+            i.startRescue();
+        } else if (newStatus == IncidentStatus.PENDING_ASSIGNMENT) {
+            i.release();
+            if (oldTeam != null) {
+                oldTeam.removeIncident(i); // Frees the team's capacity
+            }
+        } else if (newStatus == IncidentStatus.CANCELLED) {
+            i.cancel();
+            if (oldTeam != null) {
+                oldTeam.removeIncident(i);
+            }
+        }
+
+        try {
+            saveAll();
+        } catch (DataFileException e) {
+            i.restoreState(oldStatus, oldTeam, oldOutcome);
+            if (oldTeam != null && (newStatus == IncidentStatus.PENDING_ASSIGNMENT || newStatus == IncidentStatus.CANCELLED)) {
+                try {
+                    oldTeam.addIncident(i);
+                } catch (TeamUnavailableException ex) {
+                }
+            }
+            throw e;
+        }
+    }
+
+    public void recordOutcome(String incidentId, String teamId, String outcome)
+            throws InvalidIncidentException, InvalidStatusChangeException, DataFileException {
+        RescueIncident i = findIncident(incidentId);
+        RescueTeam t = i.getAssignedTeam();
+
+        if (t == null || !t.getTeamId().equals(teamId)) {
+            throw new InvalidStatusChangeException("Not this team's incident.");
+        }
+
+        IncidentStatus oldStatus = i.getStatus();
+        String oldOutcome = i.getOutcome();
+
+        i.complete(outcome);
+
+        try {
+            saveAll();
+        } catch (DataFileException e) {
+            i.restoreState(oldStatus, t, oldOutcome);
+            throw e;
+        }
     }
 }
