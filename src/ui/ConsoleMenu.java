@@ -14,7 +14,6 @@ import rescue.LocationType;
 import java.util.EnumSet;
 import java.util.Set;
 import rescue.AssignmentManager;
-import rescue.DataFileException;
 import rescue.IncidentManager;
 import rescue.IncidentStatus;
 import rescue.RescueIncident;
@@ -25,6 +24,8 @@ import rescue.TeamStatus;
 import rescue.UserRole;
 import java.util.ArrayList;
 import java.util.List;
+import rescue.InvalidIncidentException;
+import rescue.InvalidStatusChangeException;
 
 public class ConsoleMenu {
     private InputReader input;
@@ -379,7 +380,73 @@ public class ConsoleMenu {
             }
         }
     }
-    private void updateStatus() throws RescueSystemException { System.out.println("[Stub]"); }
-    private void recordOutcome() throws RescueSystemException { System.out.println("[Stub]"); }
-    private void generateReport() throws RescueSystemException { System.out.println("[Stub]"); }
+    private void updateStatus() throws RescueSystemException {
+        System.out.println("\n--- UPDATE INCIDENT STATUS ---");
+        while (true) {
+            String id = input.readText("Enter Incident ID (or 0 to go back): ");
+            if (id.equals("0")) return;
+
+            RescueIncident inc;
+            try {
+                inc = incidentManager.findIncident(id);
+            } catch (RescueSystemException e) {
+                showError(e);
+                continue; // Alt 2a: back to step 1
+            }
+
+            List<IncidentStatus> allowed = inc.getAllowedStatuses(currentRole, currentTeamId);
+            if (allowed.isEmpty()) {
+                System.out.println("No status changes allowed for you on this incident.");
+                return; // Alt 2b: explain and end
+            }
+
+            String[] options = new String[allowed.size()];
+            for (int i = 0; i < allowed.size(); i++) {
+                options[i] = allowed.get(i).name();
+            }
+
+            int choice = input.readChoice("Choose new status: ", options);
+            IncidentStatus newStatus = allowed.get(choice);
+
+            try {
+                incidentManager.updateStatus(id, newStatus, currentRole, currentTeamId);
+                System.out.println("Status updated to " + newStatus);
+                return; // Success
+            } catch (RescueSystemException e) {
+                showError(e); // Alt 5a: put back and report
+                return;
+            }
+        }
+    }
+    private void recordOutcome() throws RescueSystemException {
+        System.out.println("\n--- RECORD RESCUE OUTCOME ---");
+        while (true) {
+            String id = input.readText("Enter Incident ID (or 0 to go back): ");
+            if (id.equals("0")) return;
+
+            // readText guarantees the outcome is not empty (UC11 alt 4a)
+            String outcome = input.readText("Enter rescue outcome: ");
+
+            try {
+                incidentManager.recordOutcome(id, currentTeamId, outcome);
+                System.out.println("Outcome recorded. Incident marked COMPLETED.");
+                return; // Success
+            } catch (InvalidStatusChangeException e) {
+                showError(e);
+                return; // Alt 5b: not this team's incident or not in progress, explain and end
+            } catch (InvalidIncidentException e) {
+                showError(e);
+                return; // Alt 5a: not found or invalid outcome, end
+            } catch (RescueSystemException e) {
+                showError(e); // Alt 6a: save failed, put back and report
+                return;
+            }
+        }
+    }
+    private void generateReport() throws RescueSystemException {
+        System.out.println("\n--- GENERATE RESCUE REPORT ---");
+        List<RescueIncident> incidents = incidentManager.getAllIncidents();
+        String path = reportGenerator.generateReport(incidents);
+        System.out.println("Report saved successfully to: " + path);
+    }
 }
