@@ -22,6 +22,9 @@ public class IncidentManager {
 
     public List<String> loadIncidents(List<RescueTeam> teams) throws DataFileException {
         this.incidents = fileManager.loadIncidents(teams);
+        for (RescueIncident incident : incidents) {
+            calculator.assess(incident);
+        }
         this.nextIdNumber = fileManager.getHighestIdNumber() + 1;
         return fileManager.getWarnings();
     }
