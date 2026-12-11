@@ -341,7 +341,18 @@ public class ConsoleMenu {
             RescueIncident inc = entry.getKey();
             List<RescueTeam> suitable = entry.getValue();
             long mins = Duration.between(inc.getReportedAt(), java.time.LocalDateTime.now()).toMinutes();
-            System.out.println(inc.getIncidentId() + " | " + inc.getPriorityLevel() + " | Waiting: " + mins + " mins | Suitable teams: " + suitable.size());
+            String teamList = "none";
+            if (!suitable.isEmpty()) {
+                teamList = "";
+                for (RescueTeam t : suitable) {
+                    if (!teamList.isEmpty()) {
+                        teamList += ", ";
+                    }
+                    teamList += t.getTeamId();
+                }
+            }
+            System.out.println(inc.getIncidentId() + " | " + inc.getPriorityLevel() + " | Waiting: " + mins
+                    + " mins | Suitable teams: " + suitable.size() + " (" + teamList + ")");
         }
     }
     private void assignTeam() throws RescueSystemException {

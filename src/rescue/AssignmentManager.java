@@ -1,11 +1,11 @@
 package rescue;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-public class AssignmentManager {
+public class    AssignmentManager {
     private IncidentManager incidentManager;
     private TeamManager teamManager;
     private TeamMatcher matcher;
@@ -31,7 +31,7 @@ public class AssignmentManager {
     }
 
     public Map<RescueIncident, List<RescueTeam>> searchAllPending() {
-        Map<RescueIncident, List<RescueTeam>> resultMap = new HashMap<>();
+        Map<RescueIncident, List<RescueTeam>> resultMap = new LinkedHashMap<>();
         List<RescueIncident> pending = incidentManager.getPendingIncidents();
 
         if (pending.isEmpty()) {
