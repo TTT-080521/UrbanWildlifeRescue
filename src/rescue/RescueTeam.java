@@ -140,7 +140,7 @@ public class RescueTeam {
     }
 
     void addIncident(RescueIncident incident) throws TeamUnavailableException {
-        if (!isAvailable()) {
+        if (incident.isActive() && !isAvailable()) {
             throw new TeamUnavailableException(
                     "Team " + teamId + " is not available to take more incidents.");
         }
