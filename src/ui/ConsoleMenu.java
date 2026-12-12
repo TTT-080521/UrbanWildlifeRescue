@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import rescue.InvalidIncidentException;
 import rescue.InvalidStatusChangeException;
+import rescue.ContactDetails;
 
 public class ConsoleMenu {
     private InputReader input;
@@ -182,6 +183,7 @@ public class ConsoleMenu {
         }
     }
 
+
     private void reportIncident() throws RescueSystemException {
         System.out.println("\n--- REPORT INCIDENT ---");
 
@@ -216,7 +218,7 @@ public class ConsoleMenu {
         for (int idx : eqIndices) equipment.add(Equipment.values()[idx]);
 
         String repName = input.readText("Reporter name: ");
-        String repPhone = input.readText("Reporter phone (10 digits): ");
+        String repPhone = readPhone(repName);
 
         RescueIncident incident = new RescueIncident(
                 java.time.LocalDateTime.now(), type, species, condition, count, danger,
@@ -226,7 +228,23 @@ public class ConsoleMenu {
         String id = incidentManager.reportIncident(incident);
         System.out.println("\nIncident reported successfully!");
         System.out.println("ID: " + id + " | Priority: " + incident.getPriorityLevel());
+
     }
+
+    public String readPhone(String reporterName) {
+        while (true) {
+            String phone = input.readText("Reporter phone (10 digits): ");
+            try {
+                // Build a ContactDetails only to check the phone with the SAME rule
+                // that RescueIncident uses, so the rule is written in one place.
+                new ContactDetails(reporterName, phone);
+                return phone;
+            } catch (InvalidIncidentException e) {
+                showError(e);
+            }
+        }
+    }
+
     private void importReports() throws RescueSystemException {
         System.out.println("\n--- IMPORT INCIDENT REPORTS ---");
         List<String> results = incidentManager.importReports();

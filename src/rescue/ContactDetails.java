@@ -27,8 +27,7 @@ public class ContactDetails {
             throw new InvalidIncidentException("Phone cannot be empty");
         }
         if (trimmedPhone.length() != 10) {
-            throw new InvalidIncidentException("Phone cannot have 10 characters");
-        }
+            throw new InvalidIncidentException("Phone number must have exactly 10 digits (got " + trimmedPhone.length() + ")");      }
         for (int i = 0; i < trimmedPhone.length(); i++) {
             char c = trimmedPhone.charAt(i);
             if(c < '0' || c > '9') {
