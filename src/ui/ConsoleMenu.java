@@ -95,9 +95,9 @@ public class ConsoleMenu {
                     return;
                 }
                 try {
-                    teamManager.findTeam(id);
+                    RescueTeam team = teamManager.findTeam(id);
                     currentRole = UserRole.RESCUE_TEAM;
-                    currentTeamId = id;
+                    currentTeamId = team.getTeamId();
                     break;
                 } catch (RescueSystemException e) {
                     showError(e);
@@ -288,7 +288,7 @@ public class ConsoleMenu {
             if (id.equals("0")) {
                 return null;
             }
-            
+
             if (!id.matches("T\\d\\d") || id.equals("T00")) {
                 System.out.println("  Team ID must be T01-T99.");
                 continue;
@@ -409,10 +409,16 @@ public class ConsoleMenu {
             String id = input.readText("Enter Incident ID (or 0 to go back): ");
             if (id.equals("0")) return;
 
-            List<RescueTeam> suggestions = assignmentManager.getSuggestions(id);
+            List<RescueTeam> suggestions;
+            try {
+                suggestions = assignmentManager.getSuggestions(id);
+            } catch (InvalidIncidentException e) {
+                showError(e);
+                continue;
+            }
             if (suggestions.isEmpty()) {
                 System.out.println("No suitable teams found for this incident.");
-                return; // Stays Pending Assignment
+                return;
             }
 
             System.out.println("Suggested teams:");
@@ -426,13 +432,11 @@ public class ConsoleMenu {
 
                 try {
                     assignmentManager.assignTeam(id, teamId);
-                    System.out.println("Successfully assigned " + teamId + " to " + id);
-                    return; // Success, exit method
-                } catch (AssignmentException e) {
-                    // Alt 6a: explains why and loops back to step 4
+                    System.out.println("Successfully assigned " + teamId.trim().toUpperCase() + " to " + id);
+                    return;
+                } catch (AssignmentException | InvalidTeamException e) {
                     showError(e);
                 } catch (RescueSystemException e) {
-                    // Other errors (e.g. invalid ID, file save error) end the method
                     showError(e);
                     return;
                 }
@@ -489,15 +493,15 @@ public class ConsoleMenu {
             try {
                 incidentManager.recordOutcome(id, currentTeamId, outcome);
                 System.out.println("Outcome recorded. Incident marked COMPLETED.");
-                return; // Success
+                return;
             } catch (InvalidStatusChangeException e) {
                 showError(e);
-                return; // Alt 5b: not this team's incident or not in progress, explain and end
+                return;
             } catch (InvalidIncidentException e) {
                 showError(e);
-                return; // Alt 5a: not found or invalid outcome, end
+                continue;
             } catch (RescueSystemException e) {
-                showError(e); // Alt 6a: save failed, put back and report
+                showError(e);
                 return;
             }
         }

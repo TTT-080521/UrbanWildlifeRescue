@@ -31,8 +31,9 @@ public class TeamManager {
     }
 
     public RescueTeam findTeam(String teamId) throws InvalidTeamException {
+        String wanted = (teamId == null) ? "" : teamId.trim().toUpperCase();
         for (RescueTeam t : teams) {
-            if (t.getTeamId().equals(teamId)) {
+            if (t.getTeamId().equals(wanted)) {
                 return t;
             }
         }
@@ -60,8 +61,9 @@ public class TeamManager {
     }
 
     private boolean isTeamIdUsed(String teamId) {
+        String wanted = teamId.trim().toUpperCase();
         for (RescueTeam t : teams) {
-            if (t.getTeamId().equals(teamId)) {
+            if (t.getTeamId().equals(wanted)) {
                 return true;
             }
         }
