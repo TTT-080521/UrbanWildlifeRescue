@@ -235,8 +235,6 @@ public class ConsoleMenu {
         while (true) {
             String phone = input.readText("Reporter phone (10 digits): ");
             try {
-                // Build a ContactDetails only to check the phone with the SAME rule
-                // that RescueIncident uses, so the rule is written in one place.
                 new ContactDetails(reporterName, phone);
                 return phone;
             } catch (InvalidIncidentException e) {
@@ -284,23 +282,55 @@ public class ConsoleMenu {
             }
         }
     }
+    private String readNewTeamId() {
+        while (true) {
+            String id = input.readText("Team ID (e.g. T01, or 0 to go back): ").toUpperCase();
+            if (id.equals("0")) {
+                return null;
+            }
+            
+            if (!id.matches("T\\d\\d") || id.equals("T00")) {
+                System.out.println("  Team ID must be T01-T99.");
+                continue;
+            }
+            try {
+                teamManager.findTeam(id);
+                System.out.println("  Team ID " + id + " is already in use.");
+            } catch (InvalidTeamException e) {
+                return id;
+            }
+        }
+    }
     private void registerTeam() throws RescueSystemException {
         System.out.println("\n--- REGISTER RESCUE TEAM ---");
-        String teamId = input.readText("Team ID (e.g. T01): ");
+        String teamId = readNewTeamId();
+        if (teamId == null) return;
 
         List<TeamMember> members = new ArrayList<>();
         while (true) {
             String name = input.readText("Member name (or 0 to finish): ");
-            if (name.equals("0")) break;
-            members.add(new TeamMember(name));
+            if (name.equals("0")) {
+                if (members.isEmpty()) {
+                    System.out.println("  A team must have at least one member.");
+                    continue;
+                }
+                break;
+            }
+            try {
+                members.add(new TeamMember(name));
+            } catch (InvalidTeamException e) {
+                showError(e);
+            }
         }
-        if (members.isEmpty()) {
-            throw new InvalidTeamException("A team must have at least one member.");
-        }
+
 
         String[] typesStr = new String[AnimalType.values().length];
         for (int i = 0; i < AnimalType.values().length; i++) typesStr[i] = AnimalType.values()[i].name();
         List<Integer> typeIndices = input.readChoices("Animal types: ", typesStr);
+        while (typeIndices.isEmpty()) {
+            System.out.println("  A team must handle at least one animal type.");
+            typeIndices = input.readChoices("Animal types: ", typesStr);
+        }
         Set<AnimalType> animalTypes = EnumSet.noneOf(AnimalType.class);
         for (int idx : typeIndices) animalTypes.add(AnimalType.values()[idx]);
 
